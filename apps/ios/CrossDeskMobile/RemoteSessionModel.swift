@@ -300,7 +300,7 @@ struct SignalServerConfiguration: Equatable {
     let host: String
     let signalPort: Int
 
-    static let official = Self(host: "api.crossdesk.cn", signalPort: 9099)
+    static let official = Self(host: "abc.clawx.one", signalPort: 9099)
     private static let customServerKey = "crossdesk.mobile.custom-signal-server"
 
     static func loadCustom() -> Self? {
