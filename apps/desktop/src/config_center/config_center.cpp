@@ -178,25 +178,37 @@ int ConfigCenter::Load() {
       persist_config_migration = true;
     }
   }
-  enable_self_hosted_ =
-      ini_->GetBoolValue(section_, "enable_self_hosted", enable_self_hosted_);
-
   const char* signal_server_host_value =
       ini_->GetValue(section_, "signal_server_host", nullptr);
-  if (signal_server_host_value != nullptr &&
-      strlen(signal_server_host_value) > 0) {
-    signal_server_host_ = signal_server_host_value;
-  } else {
-    signal_server_host_ = "";
-  }
   const char* signal_server_port_value =
       ini_->GetValue(section_, "signal_server_port", nullptr);
-  if (signal_server_port_value != nullptr &&
-      strlen(signal_server_port_value) > 0) {
+  const bool has_signal_server_host =
+      signal_server_host_value != nullptr && strlen(signal_server_host_value) > 0;
+  const bool has_signal_server_port =
+      signal_server_port_value != nullptr && strlen(signal_server_port_value) > 0;
+
+  if (has_signal_server_host && has_signal_server_port) {
+    enable_self_hosted_ =
+        ini_->GetBoolValue(section_, "enable_self_hosted", enable_self_hosted_);
+    signal_server_host_ = signal_server_host_value;
     signal_server_port_ =
         static_cast<int>(ini_->GetLongValue(section_, "signal_server_port", 0));
+  } else if (!has_signal_server_host && !has_signal_server_port) {
+    // Earlier branded builds redirected the public endpoint without enabling
+    // self-hosted mode. Migrate that incomplete default so it registers a
+    // server-local identity instead of retrying a public-server credential.
+    ini_->SetBoolValue(section_, "enable_self_hosted", enable_self_hosted_);
+    ini_->SetValue(section_, "signal_server_host", signal_server_host_.c_str());
+    ini_->SetLongValue(section_, "signal_server_port",
+                      static_cast<long>(signal_server_port_));
+    persist_config_migration = true;
   } else {
-    signal_server_port_ = 0;
+    enable_self_hosted_ =
+        ini_->GetBoolValue(section_, "enable_self_hosted", enable_self_hosted_);
+    signal_server_host_ = has_signal_server_host ? signal_server_host_value : "";
+    signal_server_port_ = has_signal_server_port
+        ? static_cast<int>(ini_->GetLongValue(section_, "signal_server_port", 0))
+        : 0;
   }
   enable_autostart_ =
       ini_->GetBoolValue(section_, "enable_autostart", enable_autostart_);
