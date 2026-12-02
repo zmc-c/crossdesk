@@ -340,6 +340,15 @@ static int RunApplication(int argc, char* argv[]) {
 }
 
 int main(int argc, char* argv[]) {
+  // A relayed session costs roughly 100 ms of extra round trip and drops far
+  // more packets than a direct path, which is what makes remote control feel
+  // laggy. MiniRTC reads this budget once, on first use, so it has to be set
+  // before any peer exists. An explicit environment value still wins.
+#ifdef _WIN32
+  _putenv_s("MINIRTC_UDP_PUNCH_TRIGGER_DELAY_MS", "3000");
+#else
+  setenv("MINIRTC_UDP_PUNCH_TRIGGER_DELAY_MS", "3000", 0);
+#endif
 #ifdef __APPLE__
   if (argc >= 2 &&
       std::strcmp(argv[1], crossdesk::platform::kMacDaemonArgument) == 0) {
