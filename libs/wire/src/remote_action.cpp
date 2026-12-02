@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <cmath>
+#include <utility>
 
 #include <nlohmann/json.hpp>
 
@@ -285,14 +286,24 @@ std::string RemoteAction::ToJson(const RemoteAction& action) {
       break;
     }
     case ControlType::video_settings:
-    case ControlType::video_settings_status:
+    case ControlType::video_settings_status: {
       if (!ValidVideoSettings(action.vs)) return {};
-      object["video_settings"] = {{"quality", action.vs.quality},
-                                  {"frame_rate", action.vs.frame_rate},
-                                  {"preference", action.vs.preference},
-                                  {"request_id", action.vs.request_id},
-                                  {"accepted", action.vs.accepted}};
+      nlohmann::json settings = {{"quality", action.vs.quality},
+                                 {"frame_rate", action.vs.frame_rate},
+                                 {"preference", action.vs.preference},
+                                 {"request_id", action.vs.request_id},
+                                 {"accepted", action.vs.accepted}};
+      // Omit unspecified extensions so peers that predate them keep parsing
+      // the message unchanged.
+      if (action.vs.max_bitrate_bps != 0)
+        settings["max_bitrate_bps"] = action.vs.max_bitrate_bps;
+      if (action.vs.width != 0 && action.vs.height != 0) {
+        settings["width"] = action.vs.width;
+        settings["height"] = action.vs.height;
+      }
+      object["video_settings"] = std::move(settings);
       break;
+    }
     case ControlType::audio_capture:
       object["audio_capture"] = action.a;
       break;
@@ -501,6 +512,11 @@ bool RemoteAction::FromJson(const std::string& json_string,
         output.vs = {settings.at("quality").get<int>(),
                      settings.at("frame_rate").get<int>(),
                      settings.at("preference").get<int>()};
+        // Absent extensions stay zero, which ValidVideoSettings accepts and
+        // the host reads as "keep the current value".
+        output.vs.max_bitrate_bps = settings.value("max_bitrate_bps", 0);
+        output.vs.width = settings.value("width", 0);
+        output.vs.height = settings.value("height", 0);
         if (!ValidVideoSettings(output.vs)) return false;
         const auto& request_id = settings.at("request_id");
         if (!request_id.is_number_integer() || request_id.get<int64_t>() < 0 ||

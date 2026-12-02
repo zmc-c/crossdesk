@@ -128,6 +128,12 @@ class ConfigCenter {
   TURN_MODE turn_mode_ = TURN_MODE::AUTO_UDP_TCP;
   static constexpr int kDefaultDirectStartBitrateBps = 2'500'000;
   static constexpr int kDefaultRelayStartBitrateBps = 1'500'000;
+  // Screen content needs far more than the legacy defaults to stay legible:
+  // 1080p60 text turns to mush below roughly 8 Mbps. These floors raise an
+  // existing low setting without overwriting a deliberate higher one, so
+  // installations that never edited config.ini still get a readable picture.
+  static constexpr int kRecommendedDirectBitrateBps = 8'000'000;
+  static constexpr int kRecommendedRelayBitrateBps = 4'000'000;
   int direct_start_bitrate_bps_ = kDefaultDirectStartBitrateBps;
   int relay_start_bitrate_bps_ = kDefaultRelayStartBitrateBps;
   static constexpr bool kDefaultDisableReceiverPaddingProbing = true;

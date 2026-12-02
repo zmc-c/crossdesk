@@ -775,11 +775,12 @@ ConfigCenter::TURN_MODE ConfigCenter::GetTurnMode() const {
 }
 
 int ConfigCenter::GetDirectStartBitrateBps() const {
-  return direct_start_bitrate_bps_;
+  // Never start below the readable floor; a higher configured value wins.
+  return std::max(direct_start_bitrate_bps_, kRecommendedDirectBitrateBps);
 }
 
 int ConfigCenter::GetRelayStartBitrateBps() const {
-  return relay_start_bitrate_bps_;
+  return std::max(relay_start_bitrate_bps_, kRecommendedRelayBitrateBps);
 }
 
 bool ConfigCenter::IsReceiverPaddingProbingDisabled() const {

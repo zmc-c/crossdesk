@@ -18,6 +18,7 @@
 #include <filesystem>
 #include <fstream>
 #include <future>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -2473,14 +2474,30 @@ void GuiApplication::BindStreamCallbacks(StreamView& view) {
     SetStreamKeyboardFocus(view, true);
   });
   stream->on_change_video_settings([&view](int quality, int frame_rate_index,
-                                          int preference) {
+                                          int preference, int bitrate_index,
+                                          int resolution_index) {
     const auto& props = view.session;
     if (!props->peer_ ||
         props->connection_status_.load() != MiniRtcConnectionStatus::MiniRtcConnectionConnected)
       return;
+    // Index 0 means "let the host decide"; the remaining entries are explicit
+    // ceilings the controller is willing to spend on this session.
+    static constexpr int kBitrateChoices[] = {0, 4'000'000, 8'000'000,
+                                              16'000'000, 32'000'000};
+    static constexpr int kResolutionChoices[][2] = {
+        {0, 0}, {1920, 1080}, {2560, 1440}, {3840, 2160}};
+    if (bitrate_index < 0 || bitrate_index >= int(std::size(kBitrateChoices)) ||
+        resolution_index < 0 ||
+        resolution_index >= int(std::size(kResolutionChoices)))
+      return;
     RemoteAction action{};
     action.type = ControlType::video_settings;
-    action.vs = {quality, frame_rate_index == 0 ? 30 : 60, preference};
+    action.vs.quality = quality;
+    action.vs.frame_rate = frame_rate_index == 0 ? 30 : 60;
+    action.vs.preference = preference;
+    action.vs.max_bitrate_bps = kBitrateChoices[bitrate_index];
+    action.vs.width = kResolutionChoices[resolution_index][0];
+    action.vs.height = kResolutionChoices[resolution_index][1];
     if (frame_rate_index < 0 || frame_rate_index > 1 ||
         !ValidVideoSettings(action.vs))
       return;

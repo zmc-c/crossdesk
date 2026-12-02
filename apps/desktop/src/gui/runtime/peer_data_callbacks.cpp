@@ -351,16 +351,28 @@ void PeerEventHandler::OnReceiveDataBuffer(
         !runtime->IsAuthorizedController(remote_id))
       return;
     const auto& settings = remote_action.vs;
-    remote_action.vs.accepted =
+    bool accepted =
         MiniRtcUpdateVideoSettings(
             bound_peer, wire_id.data(), wire_id.size(),
             static_cast<MiniRtcVideoQuality>(settings.quality), settings.frame_rate,
             static_cast<MiniRtcVideoDegradationPreference>(settings.preference)) == 0;
+    // Optional extensions. A zero field means the controller did not ask for
+    // it, so the host keeps whatever congestion control already chose.
+    if (accepted && settings.max_bitrate_bps != 0)
+      accepted = MiniRtcUpdateVideoBitrateLimit(bound_peer, wire_id.data(),
+                                                wire_id.size(),
+                                                settings.max_bitrate_bps) == 0;
+    if (accepted && settings.width != 0 && settings.height != 0)
+      accepted = MiniRtcUpdateVideoResolution(bound_peer, wire_id.data(),
+                                              wire_id.size(), settings.width,
+                                              settings.height) == 0;
+    remote_action.vs.accepted = accepted;
     LOG_INFO(
         "Video settings: source={} request={} quality={} fps={} preference={} "
-        "accepted={}",
+        "bitrate={} resolution={}x{} accepted={}",
         source_id, settings.request_id, settings.quality, settings.frame_rate,
-        settings.preference, remote_action.vs.accepted);
+        settings.preference, settings.max_bitrate_bps, settings.width,
+        settings.height, remote_action.vs.accepted);
     remote_action.type = ControlType::video_settings_status;
     const auto message = remote_action.to_json();
     PeerSendReliableDataFrameToPeer(bound_peer, message.data(), message.size(),

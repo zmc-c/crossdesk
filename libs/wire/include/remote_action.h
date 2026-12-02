@@ -190,6 +190,12 @@ struct VideoSettings {
   int preference;  // 0: frame rate, 1: quality, 2: balanced
   uint32_t request_id;
   bool accepted;  // Only meaningful in video_settings_status.
+  // Optional negotiated extensions. Zero means "not specified", which keeps
+  // the wire format compatible with peers that predate these fields and lets
+  // the host fall back to its own congestion control.
+  int max_bitrate_bps;  // Total video budget for this peer, in bits per second.
+  int width;            // Requested encode width, or 0 to keep the current one.
+  int height;           // Requested encode height, or 0 to keep the current one.
 };
 
 struct VideoCodecStatus {
@@ -197,9 +203,19 @@ struct VideoCodecStatus {
 };
 
 inline bool ValidVideoSettings(const VideoSettings& settings) {
-  return settings.quality >= 0 && settings.quality <= 2 &&
-         (settings.frame_rate == 30 || settings.frame_rate == 60) &&
-         settings.preference >= 0 && settings.preference <= 2;
+  if (settings.quality < 0 || settings.quality > 2) return false;
+  if (settings.frame_rate != 30 && settings.frame_rate != 60) return false;
+  if (settings.preference < 0 || settings.preference > 2) return false;
+  // Extensions are optional: zero means the peer did not specify them.
+  if (settings.max_bitrate_bps != 0 &&
+      (settings.max_bitrate_bps < 100'000 || settings.max_bitrate_bps > 200'000'000))
+    return false;
+  if (settings.width != 0 && (settings.width < 2 || settings.width > 16384))
+    return false;
+  if (settings.height != 0 && (settings.height < 2 || settings.height > 16384))
+    return false;
+  // A resolution request must name both dimensions or neither.
+  return (settings.width == 0) == (settings.height == 0);
 }
 
 inline constexpr std::size_t kMaxTextInputBytes = 16 * 1024;
