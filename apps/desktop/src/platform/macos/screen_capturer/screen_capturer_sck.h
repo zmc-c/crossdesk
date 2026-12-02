@@ -38,6 +38,8 @@ class ScreenCapturerSck : public ScreenCapturer {
 
   std::vector<DisplayInfo> GetDisplayInfoList() override;
 
+  void SetTargetResolution(int width, int height) override;
+
   void OnFrame();
 
  protected:

@@ -2498,6 +2498,15 @@ void GuiApplication::BindStreamCallbacks(StreamView& view) {
     action.vs.max_bitrate_bps = kBitrateChoices[bitrate_index];
     action.vs.width = kResolutionChoices[resolution_index][0];
     action.vs.height = kResolutionChoices[resolution_index][1];
+    // An automatic bitrate still has to scale with the requested size: 8 Mbps
+    // is readable at 1080p but starves a 4K encode. Screen content needs
+    // roughly 0.08 bits per pixel per frame to keep text legible.
+    if (action.vs.max_bitrate_bps == 0 && action.vs.width > 0) {
+      const double pixels = static_cast<double>(action.vs.width) * action.vs.height;
+      const double estimate = pixels * action.vs.frame_rate * 0.08;
+      action.vs.max_bitrate_bps =
+          std::clamp(static_cast<int>(estimate), 4'000'000, 200'000'000);
+    }
     if (frame_rate_index < 0 || frame_rate_index > 1 ||
         !ValidVideoSettings(action.vs))
       return;

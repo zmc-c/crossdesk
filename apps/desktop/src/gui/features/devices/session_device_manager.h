@@ -57,6 +57,9 @@ public:
   int EnsureCaptureReady();
   int StartScreenCapturer();
   int StopScreenCapturer();
+  // Bound the capture to the size the encoder will send. Zero restores the
+  // display's native size. Safe to call while a stream is running.
+  void SetCaptureResolution(int width, int height);
   bool ReleaseRemoteMouseButtons();
   bool ReleaseRemoteMouseButtons(const std::string& remote_id,
                                  unsigned mask = 7);

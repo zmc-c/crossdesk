@@ -124,6 +124,10 @@ class ConfigCenter {
   LANGUAGE language_ = LANGUAGE::SYSTEM;
   CONNECTION_MODE connection_mode_ = CONNECTION_MODE::DEVICE_ID;
   bool enable_ip_direct_ = true;
+  // AV1 is available through MiniRTC's SVT-AV1 software encoder and buys
+  // noticeably better detail at the same bitrate, but it runs on the CPU while
+  // H.264 uses the platform hardware encoder. Keep H.264 as the default so a
+  // host does not lose frame rate to software encoding unless asked.
   VIDEO_ENCODE_FORMAT video_encode_format_ = VIDEO_ENCODE_FORMAT::H264;
   TURN_MODE turn_mode_ = TURN_MODE::AUTO_UDP_TCP;
   static constexpr int kDefaultDirectStartBitrateBps = 2'500'000;

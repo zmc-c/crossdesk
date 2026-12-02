@@ -179,10 +179,15 @@ class API_AVAILABLE(macos(14.0)) ScreenCapturerSckImpl : public ScreenCapturer {
   }
   int ResetToInitialMonitor() override;
 
+  void SetTargetResolution(int width, int height) override;
+
  private:
   std::vector<DisplayInfo> display_info_list_;
   std::map<int, CGDirectDisplayID> display_id_map_;
   int fps_ = 60;
+  // Encoder-side bound. Zero keeps the display's native capture size.
+  std::atomic<int> target_width_{0};
+  std::atomic<int> target_height_{0};
   bool show_cursor_ = false;
   bool capture_requested_ = false;
   // Start() accepts an asynchronous request. Only its completion marks the
@@ -532,8 +537,22 @@ int ScreenCapturerSckImpl::ResetToInitialMonitor() {
   return 0;
 }
 
-int ScreenCapturerSckImpl::Destroy() {
-  Stop();
+void ScreenCapturerSckImpl::SetTargetResolution(int width, int height) {
+  if (width < 0 || height < 0 || ((width == 0) != (height == 0))) return;
+  const int previous_width = target_width_.exchange(width);
+  const int previous_height = target_height_.exchange(height);
+  if (previous_width == width && previous_height == height) return;
+  bool should_reconfigure = false;
+  {
+    std::lock_guard<std::mutex> lock(lock_);
+    should_reconfigure = capture_requested_ && stream_ != nil;
+  }
+  // A live stream has to be rebuilt at the new size; the next Start() picks
+  // the bound up on its own.
+  if (should_reconfigure) StartOrReconfigureCapturer();
+}
+
+int ScreenCapturerSckImpl::Destroy() {  Stop();
   SckHelper *helper_to_release = nil;
   {
     std::lock_guard<std::mutex> lock(lock_);
@@ -736,8 +755,28 @@ void ScreenCapturerSckImpl::OnShareableContentCreated(SCShareableContent *conten
   }
 #endif
   config.showsCursor = show_cursor;
-  config.width = filter.contentRect.size.width * filter.pointPixelScale;
-  config.height = filter.contentRect.size.height * filter.pointPixelScale;
+  const int native_width =
+      static_cast<int>(filter.contentRect.size.width * filter.pointPixelScale);
+  const int native_height =
+      static_cast<int>(filter.contentRect.size.height * filter.pointPixelScale);
+  const int bound_width = target_width_.load();
+  const int bound_height = target_height_.load();
+  if (bound_width > 0 && bound_height > 0 && native_width > 0 &&
+      native_height > 0) {
+    // Capture at the encoder's bound instead of the display's native size and
+    // let the scaler run once, here, rather than after a full-size copy. Keep
+    // the aspect ratio, never upscale, and stay on even dimensions because the
+    // NV12 output requires them.
+    const double scale = std::min(
+        static_cast<double>(bound_width) / native_width,
+        static_cast<double>(bound_height) / native_height);
+    const double clamped = std::min(scale, 1.0);
+    config.width = std::max(2, static_cast<int>(native_width * clamped) & ~1);
+    config.height = std::max(2, static_cast<int>(native_height * clamped) & ~1);
+  } else {
+    config.width = native_width;
+    config.height = native_height;
+  }
   config.captureResolution = SCCaptureResolutionAutomatic;
   config.minimumFrameInterval = CMTimeMake(1, fps_);
 

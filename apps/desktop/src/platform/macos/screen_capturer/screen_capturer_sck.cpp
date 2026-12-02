@@ -91,6 +91,12 @@ std::vector<DisplayInfo> ScreenCapturerSck::GetDisplayInfoList() {
   return std::vector<DisplayInfo>();
 }
 
+void ScreenCapturerSck::SetTargetResolution(int width, int height) {
+  if (screen_capturer_sck_impl_) {
+    screen_capturer_sck_impl_->SetTargetResolution(width, height);
+  }
+}
+
 void ScreenCapturerSck::OnFrame() {}
 
 void ScreenCapturerSck::CleanUp() {}

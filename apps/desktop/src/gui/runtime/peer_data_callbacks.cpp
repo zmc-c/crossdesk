@@ -362,10 +362,16 @@ void PeerEventHandler::OnReceiveDataBuffer(
       accepted = MiniRtcUpdateVideoBitrateLimit(bound_peer, wire_id.data(),
                                                 wire_id.size(),
                                                 settings.max_bitrate_bps) == 0;
-    if (accepted && settings.width != 0 && settings.height != 0)
+    if (accepted && settings.width != 0 && settings.height != 0) {
       accepted = MiniRtcUpdateVideoResolution(bound_peer, wire_id.data(),
                                               wire_id.size(), settings.width,
                                               settings.height) == 0;
+      // Capture at the size the encoder will send. Capturing at the display's
+      // native size and downscaling afterwards burns CPU and memory bandwidth
+      // for no visible gain. Zero restores the native size.
+      if (accepted)
+        runtime->devices_.SetCaptureResolution(settings.width, settings.height);
+    }
     remote_action.vs.accepted = accepted;
     LOG_INFO(
         "Video settings: source={} request={} quality={} fps={} preference={} "

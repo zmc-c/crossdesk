@@ -398,6 +398,11 @@ int SessionDeviceManager::StopScreenCapturer() {
   return 0;
 }
 
+void SessionDeviceManager::SetCaptureResolution(int width, int height) {
+  if (!screen_capturer_) return;
+  screen_capturer_->SetTargetResolution(width, height);
+}
+
 bool SessionDeviceManager::ReleaseRemoteMouseButtons() {
   return remote_mouse_buttons_.ReleaseAll(
       [this](unsigned mask) { return ReleaseMouseButtonMask(mask); });

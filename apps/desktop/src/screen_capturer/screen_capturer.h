@@ -53,6 +53,11 @@ class ScreenCapturer {
   // Append virtual methods to preserve existing WGC plugin vtable slots.
   // Backends without index reporting retain the default primary index.
   virtual int GetCurrentMonitorIndex() const { return 0; }
+  // Bound the captured frame to the size the encoder will actually send.
+  // Capturing at the display's native size and downscaling afterwards wastes
+  // CPU and memory bandwidth for no visible gain. Zero restores native size.
+  // Backends that cannot scale keep the default no-op.
+  virtual void SetTargetResolution(int width, int height) {}
 };
 }  // namespace crossdesk
 #endif
