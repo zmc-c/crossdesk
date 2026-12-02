@@ -24,7 +24,7 @@
 | 让 Agent 操作电脑并监看 | [MCP 安装与使用](../apps/mcp/README.md) |
 | Windows 登录前访问 | [无人值守](USER_GUIDE.md#windows-service) |
 | Linux 无显示器运行 | [无头运行](HEADLESS.md) |
-| 使用自己的服务器 | [自托管](SELF_HOSTING.md) |
+| 使用自己的服务器 | [自托管](SELF_HOSTING.md) · [服务端部署手册](DEPLOYMENT.md) |
 | 自己编译客户端 | [构建指南](BUILD.md) |
 | 切换界面语言 | [语言设置](../localization/README.md) |
 
