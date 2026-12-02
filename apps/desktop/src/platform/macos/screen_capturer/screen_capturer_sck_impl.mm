@@ -17,6 +17,7 @@
 #include <IOKit/graphics/IOGraphicsLib.h>
 #include <IOSurface/IOSurface.h>
 #include <ScreenCaptureKit/ScreenCaptureKit.h>
+#include <atomic>
 #include <chrono>
 #include <cstring>
 #include <limits>
